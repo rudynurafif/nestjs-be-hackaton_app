@@ -1,0 +1,111 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PARTICIPANT
+  ADMIN
+}
+
+// --- Better Auth core models ---
+// Better Auth owns identity. Model names are lowercase to match the adapter's
+// model names (see better-auth Prisma adapter docs). Ids are strings generated
+// by Better Auth. `role` is an application field: it defaults to PARTICIPANT and
+// is never accepted as sign-up input (see user.additionalFields in auth.config).
+
+model user {
+  id             String                 @id
+  name           String
+  email          String                 @unique
+  emailVerified  Boolean                @default(false)
+  image          String?
+  role           Role                   @default(PARTICIPANT)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  sessions       session[]
+  accounts       account[]
+  posts          Post[]
+  hackathons     Hackathon[]            @relation("HackathonAuthor")
+  participations HackathonParticipant[]
+}
+
+model session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  user      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
+
+model verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// --- Application models ---
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String?
+  published Boolean? @default(false)
+  author    user?    @relation(fields: [authorId], references: [id])
+  authorId  String?
+}
+
+model Hackathon {
+  id           String                 @id @default(uuid())
+  name         String
+  description  String?
+  startDate    DateTime
+  endDate      DateTime
+  isActive     Boolean                @default(false)
+  authorId     String
+  author       user                   @relation("HackathonAuthor", fields: [authorId], references: [id])
+  participants HackathonParticipant[]
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+}
+
+model HackathonParticipant {
+  id          String    @id @default(uuid())
+  hackathonId String
+  userId      String
+  hackathon   Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  user        user      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime  @default(now())
+
+  @@unique([hackathonId, userId])
+}
