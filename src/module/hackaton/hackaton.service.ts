@@ -85,9 +85,7 @@ export class HackatonService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new BadRequestException(
-          'You have already joined this hackathon',
-        );
+        throw new BadRequestException('You have already joined this hackathon');
       }
       throw error;
     }

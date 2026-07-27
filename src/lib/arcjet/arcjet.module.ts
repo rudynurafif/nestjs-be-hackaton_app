@@ -24,7 +24,7 @@ import { ArcjetGuard } from '../../common/guards/arcjet.guard';
         rules: [
           // Shield inspects requests for common attacks (SQLi, XSS, etc.).
           shield({ mode: 'LIVE' }),
-          // Rate limit: max 100 requests per minute, tracked per client IP.
+          // Rate limit: max 10 requests per minute, tracked per client IP.
           slidingWindow({ mode: 'LIVE', interval: '60s', max: 10 }),
         ],
       }),
